@@ -172,9 +172,9 @@ h1 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
 .line-head .cnt.full { color: var(--ok); font-weight: 700; }
 .all-btn { margin-left: auto; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer; }
 #dex .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
-.tile { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.tile { display: flex; flex-direction: column; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; content-visibility: auto; contain-intrinsic-size: auto 186px; }
 .tile.done { background: var(--badge); border-color: var(--ok); }
-.pick { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; height: 100%; padding: 8px 6px; border: 0; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; }
+.pick { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 8px 6px 6px; border: 0; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; }
 .pic { display: grid; place-items: center; width: 72px; height: 64px; }
 .pic img { max-width: 72px; max-height: 64px; object-fit: contain; }
 .noimg { color: var(--muted); font-size: 24px; }
@@ -183,7 +183,7 @@ h1 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
 .tile .name { font-size: 12.5px; font-weight: 700; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
 .tile .meta, .tile .where { font-size: 11px; color: var(--muted); line-height: 1.3; }
 .tile .info, .tile .del { position: absolute; top: 4px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
-.tile .info { right: 4px; }
+.tile .info { position: static; width: auto; height: 30px; border-radius: 8px; margin: 0 6px 6px; font: inherit; font-size: 12px; font-weight: 700; color: var(--accent-text); border-color: var(--accent); }
 .tile .del { left: 4px; }
 #infoDlg { border: 0; border-radius: 16px; padding: 20px; width: min(420px, 92vw); max-height: 85vh; color: var(--text); background: var(--surface); }
 #infoDlg::backdrop { background: rgba(0,0,0,.45); }

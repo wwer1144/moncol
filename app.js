@@ -204,14 +204,14 @@
     const meta = [m.level ? `Lv.${m.level}` : "", m.star ? "★".repeat(m.star) + (m.starEst ? "(추정)" : "") : "", m.tag || ""].filter(Boolean).join(" · ");
     const where = m.spot?.[0] || m.maps?.[0] || m.note || m.how?.[0] || "";
     return `<div class="tile${done ? " done" : ""}${canEdit() ? "" : " readonly"}" data-id="${esc(m.id)}">
-      <button type="button" class="pick" data-info="${esc(m.id)}" aria-label="${esc(m.name)} 꿀팁 보기">
+      <button type="button" class="pick" data-pick="${esc(m.id)}" aria-pressed="${done}" aria-label="${esc(m.name)} ${canEdit() ? "잡음 체크" : "꿀팁 보기"}">
         <span class="pic">${imgHTML(m)}</span>
         <span class="name">${esc(m.name)}</span>
         <span class="meta">${esc(meta)}</span>
         <span class="where">${esc(where)}</span>
       </button>
       ${m.gen ? `<button type="button" class="tm" data-timer="${esc(m.id)}" aria-label="${esc(m.name)} ${m.gen}분 타이머">${m.gen}분</button>` : ""}
-      ${canEdit() ? `<button type="button" class="check" data-check="${esc(m.id)}" aria-pressed="${done}" aria-label="${esc(m.name)} 잡음 체크">✓</button>` : ""}
+      <button type="button" class="info" data-info="${esc(m.id)}" aria-label="${esc(m.name)} 꿀팁 보기">꿀팁</button>
       ${kindOf(m) === "custom" && canEdit() ? `<button type="button" class="del" data-del="${esc(m.id)}" aria-label="삭제">×</button>` : ""}
     </div>`;
   }
@@ -461,6 +461,14 @@
     document.querySelector("main").addEventListener("click", (e) => {
       const tm = e.target.closest("[data-timer]");
       if (tm) return startTimer(tm.dataset.timer);
+      const pick = e.target.closest("[data-pick]");
+      if (pick) {
+        const id = pick.dataset.pick;
+        if (!canEdit()) return openInfo(id);
+        toggle(id);
+        document.querySelector(`[data-pick="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+        return;
+      }
       const info = e.target.closest("[data-info]");
       if (info) return openInfo(info.dataset.info);
       const del = e.target.closest("[data-del]");
