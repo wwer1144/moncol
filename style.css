@@ -208,3 +208,17 @@ h1 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
 .timers { position: fixed; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; z-index: 20; }
 .chip-t { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 12.5px; box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; }
 .chip-t.ready { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.tile .check { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: #bbb5aa; font-size: 15px; font-weight: 800; cursor: pointer; padding: 0; }
+.tile .check[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tile.done { border-color: var(--line); }
+.tile.done .pick { filter: grayscale(1); opacity: .55; }
+.tile.done::after { content: none; }
+.got { width: 100%; margin: 0 0 12px; padding: 10px; border-radius: 10px; border: 0; background: var(--ok); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.got.on { background: var(--badge); color: var(--text); }
+.got-hint { font-size: 12.5px; color: var(--muted); text-align: center; }
+.honey { background: var(--accent-soft); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+.honey h4 { margin: 0 0 4px; color: var(--accent-text); }
+.honey ul { margin: 0; }
+.honey .src { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; font-size: 11.5px; overflow-wrap: anywhere; }
+.honey .src a { color: var(--muted); }

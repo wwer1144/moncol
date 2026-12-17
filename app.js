@@ -20,6 +20,9 @@
   let localOnly = false;     // 로그인했지만 저장소 연결 실패 → 이 기기에만 저장 중
   const filter = { cat: "all", region: "", undone: false, q: "" };
   let tab = "dex";
+  let guide = { common: [], tips: {} };   // data/tips.json
+  const HIDE_KEY = "moncol-hide-done";
+  try { filter.undone = localStorage.getItem(HIDE_KEY) === "1"; } catch {}
 
   // ── helpers ────────────────────────────────────────────────
   function emptyState() { return { done: new Set(), custom: [] }; }
@@ -199,14 +202,14 @@
     const meta = [m.level ? `Lv.${m.level}` : "", m.star ? "★".repeat(m.star) : "", m.tag || ""].filter(Boolean).join(" · ");
     const where = m.spot?.[0] || m.maps?.[0] || m.note || m.how?.[0] || "";
     return `<div class="tile${done ? " done" : ""}${canEdit() ? "" : " readonly"}" data-id="${esc(m.id)}">
-      <button type="button" class="pick" aria-pressed="${done}" aria-label="${esc(m.name)} 등록 체크">
+      <button type="button" class="pick" data-info="${esc(m.id)}" aria-label="${esc(m.name)} 꿀팁 보기">
         <span class="pic">${imgHTML(m)}</span>
         <span class="name">${esc(m.name)}</span>
         <span class="meta">${esc(meta)}</span>
         <span class="where">${esc(where)}</span>
       </button>
       ${m.gen ? `<button type="button" class="tm" data-timer="${esc(m.id)}" aria-label="${esc(m.name)} ${m.gen}분 타이머">${m.gen}분</button>` : ""}
-      <button type="button" class="info" data-info="${esc(m.id)}" aria-label="${esc(m.name)} 정보">i</button>
+      ${canEdit() ? `<button type="button" class="check" data-check="${esc(m.id)}" aria-pressed="${done}" aria-label="${esc(m.name)} 잡음 체크">✓</button>` : ""}
       ${kindOf(m) === "custom" && canEdit() ? `<button type="button" class="del" data-del="${esc(m.id)}" aria-label="삭제">×</button>` : ""}
     </div>`;
   }
@@ -297,6 +300,14 @@
     drawTimers();
   }, 1000);
 
+  function tipBox(m) {
+    const g = guide.tips[m.id];
+    if (!g?.tips?.length) return "";
+    const src = (g.sources || []).filter((x) => /^https:\/\//.test(x.url))
+      .map((x) => `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.title || "출처")}${x.year ? ` (${esc(x.year)})` : ""}</a>`).join("");
+    return `<div class="honey"><h4>꿀팁</h4><ul>${g.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="src">${src}</p></div>`;
+  }
+
   function openInfo(id) {
     const m = byId.get(id);
     if (!m) return;
@@ -309,12 +320,17 @@
     ].filter((r) => r[1]);
     $("#infoBody").innerHTML =
       `<div class="pic big">${imgHTML(m)}</div><h3>${esc(m.name)}</h3>
+       ${canEdit()
+         ? `<button type="button" class="got${state.done.has(m.id) ? " on" : ""}" data-check="${esc(m.id)}">${state.done.has(m.id) ? "✓ 잡았음 (누르면 해제)" : "잡았어요"}</button>`
+         : `<p class="got-hint">구글로 로그인하면 잡은 몬스터를 체크할 수 있어요.</p>`}
+       ${tipBox(m)}
        <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
        ${mapRow("등록 맵", m.spot)}${mapRow("출현 맵(게임 데이터)", m.maps)}
        ${m.gen ? `<button type="button" class="timer-btn" data-timer="${esc(m.id)}">${m.gen}분 젠 타이머 시작</button>` : ""}
-       <h4>공략</h4><ul>${tips(m).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+       <h4>기본 공략</h4><ul>${tips(m).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
        <p class="links"><a target="_blank" rel="noopener" href="https://namu.wiki/Search?q=${encodeURIComponent(m.name.replace(/ \(.*\)$/, ""))}">나무위키 검색</a>
-       <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent("메이플 몬컬 " + m.name)}">구글 검색</a></p>`;
+       <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent("메이플 몬컬 " + m.name)}">구글 검색</a>
+       <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent("메이플 몬컬 " + m.name)}">유튜브 검색</a></p>`;
     $("#infoDlg").showModal();
   }
 
@@ -322,8 +338,9 @@
     const t = [];
     if (m.note) t.push(m.note);
     (m.how || []).forEach((h) => t.push(h));
-    if (kindOf(m) === "elite") t.push("적어 둔 맵에서 일반 몬스터를 계속 잡아 엘리트가 나오게 합니다. 채널을 바꿔 가며 확인하세요.");
-    else {
+    if (kindOf(m) === "elite") (guide.common.length ? guide.common : ["채널을 바꿔 가며 사냥해 엘리트가 나오게 합니다."]).forEach((c) => t.push(c));
+    if (kindOf(m) === "elite" && m.maps?.length) t.push(`${m.maps[0]}에서 일반 몬스터를 계속 잡습니다.`);
+    if (kindOf(m) !== "elite") {
       const where = m.spot?.[0] || m.maps?.[0];
       if (where) t.push(`${where}에서 잡아 등록합니다.`);
       t.push("실전 모드로 잡아야 합니다. 연습 모드는 등록되지 않습니다.");
@@ -422,7 +439,11 @@
       render();
     });
     $("#region").addEventListener("change", (e) => { filter.region = e.target.value; render(); });
-    $("#undoneOnly").addEventListener("change", (e) => { filter.undone = e.target.checked; render(); });
+    $("#undoneOnly").addEventListener("change", (e) => {
+      filter.undone = e.target.checked;
+      try { localStorage.setItem(HIDE_KEY, filter.undone ? "1" : "0"); } catch {}
+      render();
+    });
     $("#search").addEventListener("input", (e) => { filter.q = e.target.value.trim().toLowerCase(); render(); });
 
     drawTimers();
@@ -441,12 +462,11 @@
       if (info) return openInfo(info.dataset.info);
       const del = e.target.closest("[data-del]");
       if (del) return removeCustom(del.dataset.del);
-      const pick = e.target.closest(".pick");
-      if (!pick) return;
-      const id = pick.closest(".tile").dataset.id;
-      if (!canEdit()) return openInfo(id);
-      toggle(id);
-      document.querySelector(`.tile[data-id="${CSS.escape(id)}"] .pick`)?.focus({ preventScroll: true });
+      const ck = e.target.closest("[data-check]");
+      if (ck) {
+        toggle(ck.dataset.check);
+        document.querySelector(`[data-check="${CSS.escape(ck.dataset.check)}"]`)?.focus({ preventScroll: true });
+      }
     });
     $("#infoDlg").addEventListener("click", (e) => {
       const tm = e.target.closest("[data-timer]");
@@ -456,6 +476,8 @@
         navigator.clipboard?.writeText(c.dataset.copy).then(() => c.classList.add("copied")).catch(() => {});
         return;
       }
+      const ck = e.target.closest("[data-check]");
+      if (ck) { toggle(ck.dataset.check); e.currentTarget.close(); return; }
       if (e.target === e.currentTarget || e.target.closest(".close")) e.currentTarget.close();
     });
 
@@ -510,6 +532,12 @@
       console.error(e);
       setStatus("몬스터 목록(data/monsters.json)을 불러오지 못했어요", "err");
     }
+
+    $("#undoneOnly").checked = filter.undone;
+    try {
+      const r = await fetch("data/tips.json", { cache: "no-cache" });
+      if (r.ok) guide = await r.json();
+    } catch (e) { console.error(e); }
 
     const fb = CFG.FIREBASE;
     if (fb?.apiKey && window.firebase?.auth && window.firebase?.firestore) {
