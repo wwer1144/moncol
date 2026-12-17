@@ -201,7 +201,7 @@
 
   function tileHTML(m) {
     const done = state.done.has(m.id);
-    const meta = [m.level ? `Lv.${m.level}` : "", m.star ? "★".repeat(m.star) : "", m.tag || ""].filter(Boolean).join(" · ");
+    const meta = [m.level ? `Lv.${m.level}` : "", m.star ? "★".repeat(m.star) + (m.starEst ? "(추정)" : "") : "", m.tag || ""].filter(Boolean).join(" · ");
     const where = m.spot?.[0] || m.maps?.[0] || m.note || m.how?.[0] || "";
     return `<div class="tile${done ? " done" : ""}${canEdit() ? "" : " readonly"}" data-id="${esc(m.id)}">
       <button type="button" class="pick" data-info="${esc(m.id)}" aria-label="${esc(m.name)} 꿀팁 보기">
@@ -314,6 +314,7 @@
     const m = byId.get(id);
     if (!m) return;
     const rows = [
+      ["몬컬 등급", m.star ? `${m.star}성 ${"★".repeat(m.star)}${m.starEst ? " (추정)" : ""}` : ""],
       ["레벨", m.level],
       ["지역", m.region || (kindOf(m) === "elite" ? "엘리트" : "")],
       ["젠 시간", m.gen ? `${m.gen}분` : ""],
