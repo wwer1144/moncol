@@ -376,9 +376,31 @@
   }
 
   // ── actions ────────────────────────────────────────────────
+  // 게임의 "몬스터컬렉션에 새로운 몬스터가 추가되었습니다" 알림 + 효과음
+  const collectedSound = new Audio("sfx/collected.mp3");
+  collectedSound.preload = "auto";
+  let fxTimer = 0;
+  function celebrate() {
+    let el = document.getElementById("collectFx");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "collectFx";
+      el.setAttribute("role", "status");
+      el.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9c5-2 9-1 13 2 4-3 8-4 13-2v17c-5-2-9-1-13 2-4-3-8-4-13-2z" fill="#fff6d8" stroke="#8a5a12" stroke-width="2" stroke-linejoin="round"/><path d="M16 11v17" stroke="#8a5a12" stroke-width="2"/><path d="M16 1l2.2 4.6 5 .7-3.6 3.4.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.4 5-.7z" fill="#ffb21e" stroke="#8a5a12" stroke-width="1.5" stroke-linejoin="round"/></svg><span>몬스터컬렉션에 새로운 몬스터가 추가되었습니다</span>';
+      document.body.appendChild(el);
+    }
+    el.classList.remove("show");
+    void el.offsetWidth; // 연달아 눌러도 처음부터 다시
+    el.classList.add("show");
+    clearTimeout(fxTimer);
+    fxTimer = setTimeout(() => el.classList.remove("show"), 2300);
+    collectedSound.currentTime = 0;
+    collectedSound.play().catch(() => {});
+  }
+
   function toggle(id) {
     if (!canEdit()) return;
-    if (state.done.has(id)) state.done.delete(id); else state.done.add(id);
+    if (state.done.has(id)) state.done.delete(id); else { state.done.add(id); celebrate(); }
     render();
     scheduleSave();
   }

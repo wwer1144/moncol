@@ -222,3 +222,13 @@ h1 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
 .honey ul { margin: 0; }
 .honey .src { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; font-size: 11.5px; overflow-wrap: anywhere; }
 .honey .src a { color: var(--muted); }
+
+/* 몬컬 등록 알림 */
+#collectFx { position: fixed; z-index: 50; left: 50%; top: 22%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; max-width: 100vw; padding: 14px 28px; pointer-events: none; opacity: 0; visibility: hidden;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.97) 35%, rgba(255,226,140,.85) 60%, rgba(255,226,140,0) 75%); }
+#collectFx svg { width: 30px; height: 30px; flex: none; }
+#collectFx span { font-size: clamp(13px, 4vw, 22px); font-weight: 900; color: #ffc62e; word-break: keep-all; text-align: center;
+  -webkit-text-stroke: 4px #8a4b08; paint-order: stroke fill; text-shadow: 0 0 10px #ffd45c; }
+#collectFx.show { visibility: visible; animation: collect 2.3s ease both; }
+@keyframes collect { 0% { opacity: 0; transform: translateX(-50%) scale(.7); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { #collectFx.show { animation: none; opacity: 1; } }
