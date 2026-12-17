@@ -376,9 +376,11 @@
   }
 
   // ── actions ────────────────────────────────────────────────
-  // 게임의 "몬스터컬렉션에 새로운 몬스터가 추가되었습니다" 알림 + 효과음
+  // 게임의 몬컬 등록 이펙트(Effect/BasicEff.img/monsterCollectionGet) + 효과음(Sound/UI.img/MonsterCollected)
   const collectedSound = new Audio("sfx/collected.mp3");
   collectedSound.preload = "auto";
+  const FX_DELAYS = [180, 180, 180, 1620, 180, 180, 180]; // 게임 원본 프레임 시간(ms)
+  const fxFrames = FX_DELAYS.map((_, i) => { const im = new Image(); im.src = `fx/${i}.png`; im.alt = ""; return im; });
   let fxTimer = 0;
   function celebrate() {
     let el = document.getElementById("collectFx");
@@ -386,14 +388,17 @@
       el = document.createElement("div");
       el.id = "collectFx";
       el.setAttribute("role", "status");
-      el.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9c5-2 9-1 13 2 4-3 8-4 13-2v17c-5-2-9-1-13 2-4-3-8-4-13-2z" fill="#fff6d8" stroke="#8a5a12" stroke-width="2" stroke-linejoin="round"/><path d="M16 11v17" stroke="#8a5a12" stroke-width="2"/><path d="M16 1l2.2 4.6 5 .7-3.6 3.4.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.4 5-.7z" fill="#ffb21e" stroke="#8a5a12" stroke-width="1.5" stroke-linejoin="round"/></svg><span>몬스터컬렉션에 새로운 몬스터가 추가되었습니다</span>';
+      el.innerHTML = '<span class="sr">몬스터컬렉션에 새로운 몬스터가 추가되었습니다</span>';
+      el.append(...fxFrames);
       document.body.appendChild(el);
     }
-    el.classList.remove("show");
-    void el.offsetWidth; // 연달아 눌러도 처음부터 다시
-    el.classList.add("show");
-    clearTimeout(fxTimer);
-    fxTimer = setTimeout(() => el.classList.remove("show"), 2300);
+    clearTimeout(fxTimer); // 연달아 눌러도 처음부터 다시
+    const show = (i) => {
+      fxFrames.forEach((im, n) => im.classList.toggle("on", n === i));
+      el.classList.toggle("show", i >= 0);
+      if (i >= 0) fxTimer = setTimeout(() => show(i + 1 < FX_DELAYS.length ? i + 1 : -1), FX_DELAYS[i]);
+    };
+    show(0);
     collectedSound.currentTime = 0;
     collectedSound.play().catch(() => {});
   }
