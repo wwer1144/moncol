@@ -1,6 +1,6 @@
 # 몬컬 도감 체크
 
-메이플스토리 몬스터 컬렉션 체크 사이트 — https://moncol-dogam.web.app
+메이플스토리 몬스터 컬렉션 도감·공략 사이트 — https://moncol-dogam.web.app
 (빌드 없는 정적 사이트 + Firebase 구글 로그인·Firestore, 프로젝트 `moncol-dogam`)
 
 ## 배포
@@ -19,3 +19,6 @@ python -m http.server 8000
 
 ## 예전 기록 옮기기
 로그인 → **가져오기** → `data/progress-export.json`
+
+## 데이터 다시 만들기
+`tools/build_data.py` (공개 시트 + presentkey 사이트 + maplestory.io). `data/monsters.original.json`은 처음 만든 목록(기록 id 기준)이라 지우지 말 것.
