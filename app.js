@@ -170,7 +170,7 @@
   }
 
   // ── rendering ──────────────────────────────────────────────
-  const icon = (m) => (m.mob && !m.noicon ? `${data.api}/mob/${m.mob}/icon` : "");
+  const icon = (m) => m.img || (m.mob && !m.noicon ? `${data.api}/mob/${m.mob}/icon` : "");
   const countDone = (list) => list.reduce((n, m) => n + (state.done.has(m.id) ? 1 : 0), 0);
   const imgHTML = (m) => icon(m)
     ? `<img src="${esc(icon(m))}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'?'}))">`
@@ -179,22 +179,19 @@
   function customs() {
     return state.custom.map((c) => ({ id: c.id, name: c.name, region: "직접 추가", note: c.note, tag: c.cat, kind: "custom" }));
   }
-  const kindOf = (m) => m.kind || "list";
+  const kindOf = (m) => (m.kind === "elite" || m.kind === "custom" ? m.kind : "boss");
 
-  // 컬렉션 화면의 묶음: 일반 도감은 (지역, 줄), 나머지는 종류별
+  // 지역별 보스, 그다음 엘리트, 직접 추가
   function sections(list) {
     const secs = new Map();
     for (const m of list) {
       const k = kindOf(m);
-      const title = k === "elite" ? "엘리트 몬스터" : k === "custom" ? "직접 추가"
-        : k === "boss" ? `${m.region} · 특수·퀘스트` : m.region;
-      if (!secs.has(title)) secs.set(title, new Map());
-      const lineKey = k === "list" ? `${m.group}|${m.type}` : "";
-      const lines = secs.get(title);
-      if (!lines.has(lineKey)) lines.set(lineKey, []);
-      lines.get(lineKey).push(m);
+      const title = k === "elite" ? "엘리트 몬스터" : k === "custom" ? "직접 추가" : m.region === "보스" ? "원정대·주간 보스" : m.region;
+      if (!secs.has(title)) secs.set(title, []);
+      secs.get(title).push(m);
     }
-    return secs;
+    const rank = (t) => (t === "직접 추가" ? 2 : t === "엘리트 몬스터" ? 1 : 0);
+    return new Map([...secs].sort((a, b) => rank(a[0]) - rank(b[0])));
   }
 
   function tileHTML(m) {
@@ -214,29 +211,6 @@
     </div>`;
   }
 
-  function lineHead(key, full) {
-    if (!key) return "";
-    const [group, type] = key.split("|");
-    const n = countDone(full);
-    return `<div class="line-head">
-      <b>${group}번 줄</b>${type ? `<span class="badge${type === "희귀" ? " hot" : ""}">${type} 탐험</span>` : ""}
-      <span class="cnt${n === full.length ? " full" : ""}">${n} / ${full.length}</span>
-      ${canEdit() ? `<button type="button" class="all-btn" data-line="${esc(full.map((m) => m.id).join(","))}">${n === full.length ? "줄 해제" : "줄 전부 체크"}</button>` : ""}
-    </div>`;
-  }
-
-  // 일부라도 체크했고 3마리 이하로 남은 줄
-  function nearLines() {
-    const out = [];
-    for (const [title, lines] of sections(data.list)) {
-      for (const [key, list] of lines) {
-        const left = list.filter((m) => !state.done.has(m.id));
-        if (left.length && left.length <= 3 && left.length < list.length) out.push({ title, group: key.split("|")[0], left });
-      }
-    }
-    return out.sort((a, b) => a.left.length - b.left.length).slice(0, 8);
-  }
-
   function render() {
     all = [...data.list, ...data.extra, ...data.elites, ...customs()];
     byId.clear();
@@ -249,20 +223,9 @@
     $("#pct").textContent = pct + "%";
     $("#barFill").style.width = pct + "%";
     $(".bar").setAttribute("aria-valuenow", String(pct));
-    const reg = doneN - countDone(customs());
-    const slots = 2 + [150, 300, 600].filter((n) => reg >= n).length;
-    const next = [150, 300, 600].find((n) => reg < n);
-    $("#slots").textContent = `탐험 ${slots}칸` + (next ? ` · ${next - reg}종 더 등록하면 ${slots + 1}칸` : " · 최대");
-
     $$(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === tab));
     $("#viewDex").hidden = tab !== "dex";
     $("#viewGuide").hidden = tab !== "guide";
-
-    const near = nearLines();
-    $("#near").hidden = !near.length || filter.q !== "" || filter.cat !== "all" || !!filter.region;
-    $("#nearList").innerHTML = near.map((n) =>
-      `<li><b>${esc(n.title)} ${n.group}번 줄</b> — ${n.left.map((m) =>
-        `<button type="button" class="link" data-info="${esc(m.id)}">${esc(m.name)}</button>`).join(", ")}</li>`).join("");
 
     const sel = $("#region");
     if (sel.options.length === 1) {
@@ -276,16 +239,11 @@
 
     let html = "";
     const full = sections(all);
-    for (const [title, lines] of sections(all.filter(match))) {
-      let body = "";
-      for (const [key, list] of lines) {
-        const shown = filter.undone ? list.filter((m) => !state.done.has(m.id)) : list;
-        if (!shown.length) continue;
-        body += `<div class="line">${lineHead(key, full.get(title).get(key))}<div class="grid">${shown.map(tileHTML).join("")}</div></div>`;
-      }
-      if (!body) continue;
-      const whole = [...full.get(title).values()].flat();
-      html += `<section class="sec"><h2>${esc(title)} <span class="cnt">${countDone(whole)} / ${whole.length}</span></h2>${body}</section>`;
+    for (const [title, list] of sections(all.filter(match))) {
+      const shown = filter.undone ? list.filter((m) => !state.done.has(m.id)) : list;
+      if (!shown.length) continue;
+      const whole = full.get(title);
+      html += `<section class="sec"><h2>${esc(title)} <span class="cnt">${countDone(whole)} / ${whole.length}</span></h2><div class="grid">${shown.map(tileHTML).join("")}</div></section>`;
     }
     $("#dex").innerHTML = html;
     $("#empty").hidden = !!html;
@@ -345,8 +303,6 @@
     const rows = [
       ["레벨", m.level],
       ["지역", m.region || (kindOf(m) === "elite" ? "엘리트" : "")],
-      ["컬렉션 줄", m.group ? `${m.group}번 줄 · ${m.type || "-"} 탐험` : ""],
-      ["별", m.star ? "★".repeat(m.star) : ""],
       ["젠 시간", m.gen ? `${m.gen}분` : ""],
       ["메모", [m.tag, m.note].filter(Boolean).join(" · ")],
       ["영문 이름", m.en],
@@ -364,17 +320,15 @@
 
   function tips(m) {
     const t = [];
-    const k = kindOf(m);
     if (m.note) t.push(m.note);
     (m.how || []).forEach((h) => t.push(h));
+    if (kindOf(m) === "elite") t.push("적어 둔 맵에서 일반 몬스터를 계속 잡아 엘리트가 나오게 합니다. 채널을 바꿔 가며 확인하세요.");
+    else {
+      const where = m.spot?.[0] || m.maps?.[0];
+      if (where) t.push(`${where}에서 잡아 등록합니다.`);
+      t.push("실전 모드로 잡아야 합니다. 연습 모드는 등록되지 않습니다.");
+    }
     if (m.gen) t.push(`잡은 뒤 타이머를 걸어 두면 ${m.gen}분 뒤에 알려 줍니다.`);
-    if (k === "elite") t.push("적어 둔 맵에서 일반 몬스터를 계속 잡아 엘리트가 나오게 합니다. 채널을 바꿔 가며 확인하세요.");
-    else if (k === "boss" || m.region === "보스") t.push("보스·소환 몬스터는 실전 모드로 잡아야 합니다. 연습 모드는 등록되지 않습니다.");
-    else if (m.spot?.length || m.maps?.length) t.push(`${m.spot?.[0] || m.maps[0]}에서 사냥해 등록합니다.`);
-    if (m.variant) t.push("같은 이름 몬스터의 강화·변종입니다. 이미지는 원본 몬스터이고, 출현 맵은 직접 확인이 필요합니다.");
-    if (k === "list" && m.star >= 4) t.push("4성 이상은 뒤로 미루고, 3성 이하를 먼저 채운 뒤 몬스터 지정 모몽으로 노리면 낭비가 적습니다.");
-    if (k === "list" && m.type === "희귀") t.push("희귀 탐험 줄이라 우선 완성할 가치가 있습니다.");
-    t.push("사냥 캐릭터에 모험가 궁수 링크 '어드벤쳐러 큐리어스'를 적용하세요.");
     return t;
   }
 
@@ -452,15 +406,6 @@
   }
 
   // ── events ─────────────────────────────────────────────────
-  function toggleLine(ids) {
-    if (!canEdit()) return;
-    const every = ids.every((id) => state.done.has(id));
-    if (every && !confirm(`이 줄의 ${ids.length}마리 체크를 모두 해제할까요?`)) return;
-    ids.forEach((id) => (every ? state.done.delete(id) : state.done.add(id)));
-    render();
-    scheduleSave();
-  }
-
   function bindUI() {
     document.querySelector(".tabs").addEventListener("click", (e) => {
       const t = e.target.closest(".tab");
@@ -496,8 +441,6 @@
       if (info) return openInfo(info.dataset.info);
       const del = e.target.closest("[data-del]");
       if (del) return removeCustom(del.dataset.del);
-      const line = e.target.closest("[data-line]");
-      if (line) return toggleLine(line.dataset.line.split(","));
       const pick = e.target.closest(".pick");
       if (!pick) return;
       const id = pick.closest(".tile").dataset.id;

@@ -20,5 +20,7 @@ python -m http.server 8000
 ## 예전 기록 옮기기
 로그인 → **가져오기** → `data/progress-export.json`
 
+지금은 엘리트·보스만 남김: build_data.py 뒤에 tools/filter_bosses.py 적용.
+
 ## 데이터 다시 만들기
 `tools/build_data.py` (공개 시트 + presentkey 사이트 + maplestory.io). `data/monsters.original.json`은 처음 만든 목록(기록 id 기준)이라 지우지 말 것.

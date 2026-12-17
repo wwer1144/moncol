@@ -20,7 +20,6 @@
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" id="barFill"></div></div>
       <div class="status-row">
         <nav class="tabs"><button type="button" class="tab on" data-tab="dex">도감</button><button type="button" class="tab" data-tab="guide">공략</button></nav>
-        <span id="slots" class="slots"></span>
         <span id="saveStatus" class="save-status"></span>
         <div id="authArea" class="auth"></div>
       </div>
@@ -34,8 +33,7 @@
       <div class="controls">
         <div class="chips">
           <button type="button" class="chip on" data-cat="all">전체</button>
-          <button type="button" class="chip" data-cat="list">일반 도감</button>
-          <button type="button" class="chip" data-cat="boss">특수·퀘스트</button>
+          <button type="button" class="chip" data-cat="boss">보스</button>
           <button type="button" class="chip" data-cat="elite">엘리트</button>
           <button type="button" class="chip" data-cat="custom">직접 추가</button>
         </div>
@@ -50,7 +48,6 @@
           <input id="fileImport" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
-      <div id="near" class="near" hidden><h2>거의 다 된 줄</h2><ul id="nearList"></ul></div>
       <form id="customForm" class="custom-form" hidden>
         <input id="cName" placeholder="이름" required maxlength="60">
         <select id="cCat"><option>엘리트</option><option>보스</option><option>1성</option><option>기타</option></select>
@@ -62,36 +59,25 @@
     </div>
 
     <article id="viewGuide" class="guide" hidden>
-      <h2>처음이라면</h2>
+      <h2>등록 요령</h2>
       <ul>
         <li>게임 메뉴의 모험 → 몬스터 컬렉션에서 엽니다. 챌린저스 월드에서는 쓸 수 없습니다.</li>
-        <li>등록 기록은 같은 월드 캐릭터끼리 공유합니다. 낮은 레벨 캐릭터로 등록하고, 200레벨 이상 캐릭터로 탐험을 보내면 됩니다.</li>
-        <li>한 줄의 몬스터를 모두 등록해야 그 줄로 탐험을 보낼 수 있습니다.</li>
-        <li>탐험 칸은 기본 2칸, 150종·300종·600종에서 3·4·5칸이 됩니다. 탐험 보상은 메이플ID당 하루 10회까지입니다.</li>
-      </ul>
-      <h2>추천 순서</h2>
-      <ol>
-        <li>이미 보스나 소환 몬스터가 등록돼 있고 일반 몬스터만 남은 줄부터 끝냅니다. 도감 위쪽의 "거의 다 된 줄"을 보세요.</li>
-        <li><b>에피네아 줄</b> — 차원의 도서관 '하얀 마법사'에서 발광 박쥐·평온의 정령, 엘린 숲 '페어리의 숲 1'에서 에인션트·샤이닝 페어리, 퀘스트를 진행해 '여왕의 은신처'에서 에피네아.</li>
-        <li><b>시그너스 줄</b> — 노멀 시그너스에서 신수가 나올 때까지 기다렸다가 신수를 먼저 잡습니다. 이프리트는 '기사의 전당 2'에서 상급기사 B가 소환할 때 잡습니다.</li>
-        <li><b>카오스 핑크빈 석상 줄</b> — 본체 전에 석상들을 잡습니다. 본체가 등록돼도 석상 칸은 따로 확인하세요.</li>
-        <li><b>매그너스 줄</b> — 폭군의 성채(벨데로스 집무실·트레글로 실험실·빅터 공방). 매그너스는 실전 보스에서.</li>
-        <li><b>카오스 루타비스 줄</b> — 피에르·반반·블러디퀸·벨룸을 주간 보스로.</li>
-      </ol>
-      <h2>사냥 요령</h2>
-      <ul>
+        <li>등록 기록은 같은 월드 캐릭터끼리 공유합니다.</li>
+        <li>보스는 실전 모드에서 잡아야 등록됩니다.</li>
         <li>사냥 캐릭터에 모험가 궁수 링크 '어드벤쳐러 큐리어스'를 적용합니다.</li>
-        <li>특정 몬스터를 지정하는 모몽은 목표 줄의 빈칸과 이름을 맞춘 뒤 씁니다.</li>
-        <li>3성 이하를 먼저 다 채우고, 4성은 보스가 아닌 것부터 노립니다.</li>
-        <li>몬스터 밀집도가 높은 미니 던전을 쓰면 빠릅니다.</li>
-        <li>보스는 연습 모드에서 등록되지 않습니다.</li>
         <li>필드 보스는 카드의 "○○분" 버튼을 누르면 젠 타이머가 돕니다. 화면을 켜 둬야 소리가 납니다.</li>
+      </ul>
+      <h2>주요 보스 묶음</h2>
+      <ul>
+        <li><b>시그너스·신수·이프리트</b> — 노멀 시그너스에서 신수가 나올 때까지 기다렸다가 신수를 먼저 잡습니다. 이프리트는 '기사의 전당 2'에서 상급기사 B가 소환할 때 잡습니다.</li>
+        <li><b>카오스 핑크빈</b> — 본체 전에 석상들을 잡습니다. 본체가 등록돼도 석상 칸은 따로 확인하세요.</li>
+        <li><b>매그너스</b> — 실전 보스에서 잡습니다.</li>
+        <li><b>카오스 루타비스</b> — 피에르·반반·블러디퀸·벨룸을 주간 보스로.</li>
+        <li><b>에피네아</b> — 엘린 숲 퀘스트를 진행해 '여왕의 은신처'에서 잡습니다.</li>
       </ul>
       <h2>알아 둘 점</h2>
       <ul>
-        <li>일반 도감 551종은 글로벌판 2024년 8월 기준 목록에 한국판 이름을 붙인 것입니다. 한국판의 최신 지역·줄 번호와 다를 수 있으니 게임 화면과 다르면 게임이 맞습니다.</li>
-        <li>특수·퀘스트 몬스터와 등록 맵·조건·젠 시간은 2023년까지 운영된 팬 사이트 자료라 바뀌었을 수 있습니다.</li>
-        <li>탐험 규칙은 2026년 11월 이용자 공략 한 곳을 따른 것입니다.</li>
+        <li>등록 맵·조건·젠 시간은 2023년까지 운영된 팬 사이트 자료가 섞여 있어 바뀌었을 수 있습니다. 게임 화면과 다르면 게임이 맞습니다.</li>
       </ul>
       <p class="links">출처·더 보기:
         <a target="_blank" rel="noopener" href="https://namu.wiki/w/%EB%AA%AC%EC%8A%A4%ED%84%B0%20%EC%BB%AC%EB%A0%89%EC%85%98">나무위키</a>
