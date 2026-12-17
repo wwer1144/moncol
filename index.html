@@ -2,11 +2,38 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <!-- 예전 GitHub Pages 주소는 새 주소로 -->
-  <script>if (location.hostname.endsWith("github.io")) location.replace("https://moncol-dogam.web.app/");</script>
+  <!-- 예전 주소는 새 주소로. 로그인 없이 체크한 기록(localStorage)도 함께 옮김 -->
+  <script>
+  (function () {
+    var h = location.hostname;
+    if (h.endsWith("github.io")) return location.replace("https://moncol.web.app/");
+    if (h === "moncol-dogam.web.app" || h === "moncol-dogam.firebaseapp.com") {
+      var o = {};
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("moncol") === 0) o[k] = localStorage.getItem(k); } } catch (e) {}
+      var q = Object.keys(o).length ? "#mv=" + encodeURIComponent(JSON.stringify(o)) : "";
+      // __/auth 등 Firebase 경로는 이 페이지를 거치지 않으므로 로그인에는 영향 없음
+      return location.replace("https://moncol.web.app/" + q);
+    }
+    if (h === "moncol.web.app" && location.hash.indexOf("#mv=") === 0) {
+      // 예전 주소에서 넘어온 경우에만, 비어 있는 항목만 채움
+      if (document.referrer.indexOf("https://moncol-dogam.") === 0) {
+        try {
+          var d = JSON.parse(decodeURIComponent(location.hash.slice(4)));
+          Object.keys(d).forEach(function (k) { if (k.indexOf("moncol") === 0 && localStorage.getItem(k) === null) localStorage.setItem(k, d[k]); });
+        } catch (e) {}
+      }
+      history.replaceState(null, "", location.pathname);
+    }
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>몬컬 도감 체크</title>
-  <meta name="description" content="메이플스토리 몬스터 컬렉션 — 남은 엘리트·보스 체크">
+  <title>몬컬 도감 체크 — 메이플 몬스터 컬렉션 보스·엘리트 공략</title>
+  <meta name="description" content="메이플스토리 몬스터 컬렉션(몬컬) 필드보스·보스·엘리트 316종 도감 체크. 별 등급, 출현 맵, 젠 타이머, 잡는 꿀팁.">
+  <link rel="canonical" href="https://moncol.web.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://moncol.web.app/">
+  <meta property="og:title" content="몬컬 도감 체크">
+  <meta property="og:description" content="메이플 몬스터 컬렉션 보스·엘리트 316종 — 별 등급, 출현 맵, 젠 타이머, 꿀팁">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%95%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>

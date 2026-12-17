@@ -1,8 +1,60 @@
 {
-  "firestore": { "rules": "firestore.rules", "location": "asia-northeast3" },
-  "hosting": {
-    "public": ".",
-    "ignore": ["firebase.json", "firestore.rules", "README.md", "data/progress-export.json", "data/monsters.original.json", "tools/**", ".gitignore", "**/.*", "**/*.log"],
-    "headers": [{ "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
-  }
+  "firestore": {
+    "rules": "firestore.rules",
+    "location": "asia-northeast3"
+  },
+  "hosting": [
+    {
+      "site": "moncol",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "firestore.rules",
+        "README.md",
+        "data/progress-export.json",
+        "data/monsters.original.json",
+        "tools/**",
+        ".gitignore",
+        "**/.*",
+        "**/*.log"
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "site": "moncol-dogam",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "firestore.rules",
+        "README.md",
+        "data/progress-export.json",
+        "data/monsters.original.json",
+        "tools/**",
+        ".gitignore",
+        "**/.*",
+        "**/*.log"
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

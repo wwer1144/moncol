@@ -1,6 +1,6 @@
 # 몬컬 도감 체크
 
-메이플스토리 몬스터 컬렉션 도감·공략 사이트 — https://moncol-dogam.web.app
+메이플스토리 몬스터 컬렉션 도감·공략 사이트 — https://moncol.web.app
 (빌드 없는 정적 사이트 + Firebase 구글 로그인·Firestore, 프로젝트 `moncol-dogam`)
 
 ## 배포
