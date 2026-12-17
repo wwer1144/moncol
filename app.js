@@ -182,19 +182,21 @@
   function customs() {
     return state.custom.map((c) => ({ id: c.id, name: c.name, region: "직접 추가", note: c.note, tag: c.cat, kind: "custom" }));
   }
-  const kindOf = (m) => (m.kind === "elite" || m.kind === "custom" ? m.kind : "boss");
+  const kindOf = (m) => (m.kind === "elite" || m.kind === "custom" ? m.kind : m.field ? "field" : "boss");
 
-  // 지역별 보스, 그다음 엘리트, 직접 추가
+  // 필드보스 → 보스(각각 지역별) → 엘리트 → 직접 추가
+  const RANK = { field: 0, boss: 1, elite: 2, custom: 3 };
   function sections(list) {
     const secs = new Map();
-    for (const m of list) {
+    for (const m of [...list].sort((a, b) => RANK[kindOf(a)] - RANK[kindOf(b)])) {
       const k = kindOf(m);
-      const title = k === "elite" ? "엘리트 몬스터" : k === "custom" ? "직접 추가" : m.region === "보스" ? "원정대·주간 보스" : m.region;
+      const region = m.region === "보스" ? "원정대·주간" : m.region || "그 밖";
+      const title = k === "elite" ? "엘리트 몬스터" : k === "custom" ? "직접 추가"
+        : `${k === "field" ? "필드보스" : "보스"} · ${region}`;
       if (!secs.has(title)) secs.set(title, []);
       secs.get(title).push(m);
     }
-    const rank = (t) => (t === "직접 추가" ? 2 : t === "엘리트 몬스터" ? 1 : 0);
-    return new Map([...secs].sort((a, b) => rank(a[0]) - rank(b[0])));
+    return secs;
   }
 
   function tileHTML(m) {
