@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 로그인한 본인 기록만 읽고 쓸 수 있음
+    match /progress/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['done', 'custom', 'updatedAt'])
+        && request.resource.data.done is list && request.resource.data.done.size() <= 2000
+        && request.resource.data.custom is list && request.resource.data.custom.size() <= 500;
+    }
+  }
+}

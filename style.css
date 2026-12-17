@@ -15,25 +15,6 @@
   --shadow: 0 1px 2px rgba(0,0,0,.06);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17161a;
-    --surface: #222127;
-    --text: #ece9e4;
-    --muted: #a19c94;
-    --line: #36343c;
-    --accent: #ff8a3d;
-    --accent-soft: #3a2618;
-    --accent-text: #ffb27a;
-    --badge: #2f2d35;
-    --stamp: #ff6b9a;
-    --ok: #69db7c;
-    --warn: #ffd43b;
-    --err: #ff8787;
-    --shadow: none;
-    color-scheme: dark;
-  }
-}
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }

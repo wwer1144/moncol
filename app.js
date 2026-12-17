@@ -11,9 +11,10 @@
 
   let monsters = { elites: [], bosses: [] };
   let state = emptyState();
-  let mode = "local";        // local: Supabase 미설정 · guest: 로그인 안 함(보기 전용) · user: 로그인
+  let mode = "local";        // local: Firebase 미설정 · guest: 로그인 안 함(보기 전용) · user: 로그인
   let user = null;
-  let sb = null;
+  let db = null;
+  let auth = null;
   let saveTimer = null;
   let localOnly = false;     // 로그인했지만 저장소 연결 실패 → 이 기기에만 저장 중
   const filter = { cat: "all", undone: false, q: "" };
@@ -62,20 +63,19 @@
     el.className = "save-status" + (kind ? " " + kind : "");
   }
 
-  // ── remote (Supabase) ──────────────────────────────────────
+  // ── remote (Firestore) ─────────────────────────────────────
+  const docRef = (uid) => db.collection("progress").doc(uid);
   async function fetchRemote(uid) {
-    const { data, error } = await sb.from("progress").select("done,custom").eq("user_id", uid).maybeSingle();
-    if (error) throw error;
-    return data;
+    // 캐시가 아니라 서버 기록을 읽음 (오프라인이면 실패 → 이 기기 기록 사용)
+    const snap = await docRef(uid).get({ source: "server" });
+    return snap.exists ? snap.data() : null;
   }
   async function pushRemote() {
-    const { error } = await sb.from("progress").upsert({
-      user_id: user.id,
+    await docRef(user.id).set({
       done: [...state.done],
       custom: state.custom,
-      updated_at: new Date().toISOString(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
-    if (error) throw error;
   }
 
   async function flushSave() {
@@ -107,7 +107,23 @@
   // 탭을 닫거나 숨길 때 대기 중인 저장 바로 실행
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden" && saveTimer) flushSave();
+    else if (document.visibilityState === "visible") refresh();
   });
+
+  async function refresh() {
+    if (mode !== "user" || saveTimer || localOnly) return;
+    const uid = user.id, before = JSON.stringify([[...state.done], state.custom]);
+    try {
+      const row = await fetchRemote(uid);
+      // 읽는 사이에 체크했거나 로그아웃했으면 버림
+      if (!row || mode !== "user" || user.id !== uid || saveTimer) return;
+      if (JSON.stringify([[...state.done], state.custom]) !== before) return;
+      state = normalize(row);
+      saveLocal();
+      render();
+      setStatus("동기화됨", "ok");
+    } catch (e) { console.error(e); }
+  }
 
   async function applySession(session) {
     const uid = session?.user?.id || null;
@@ -147,12 +163,6 @@
       localOnly = false;
       state = emptyState();
       setStatus("");
-      if (CFG.PUBLIC_VIEW && CFG.OWNER_USER_ID) {
-        try {
-          const row = await fetchRemote(CFG.OWNER_USER_ID);
-          if (row) state = normalize(row);
-        } catch (e) { console.error(e); }
-      }
     }
     render();
   }
@@ -267,12 +277,9 @@
   function renderBanner() {
     const b = $("#banner");
     let msg = "";
-    if (mode === "local") msg = "이 기기에만 저장됨 — 저장소(Supabase)가 아직 연결되지 않았어요.";
+    if (mode === "local") msg = "이 기기에만 저장됨 — 저장소(Firebase)가 아직 연결되지 않았어요.";
     else if (mode === "user" && localOnly) msg = "이 기기에만 저장됨 — 저장소 연결에 실패했어요. 다음 체크 때 다시 시도합니다.";
-    else if (mode === "guest")
-      msg = CFG.PUBLIC_VIEW && CFG.OWNER_USER_ID
-        ? "보기 전용 — 로그인하면 체크할 수 있어요."
-        : "로그인하면 체크 기록을 보고 수정할 수 있어요.";
+    else if (mode === "guest") msg = "구글로 로그인하면 체크 기록이 폰과 컴퓨터에 같이 저장돼요.";
     b.textContent = msg;
     b.hidden = !msg;
   }
@@ -280,12 +287,12 @@
   function renderAuth() {
     const a = $("#authArea");
     const foot = $("#foot");
-    if (!sb) { a.innerHTML = ""; foot.textContent = ""; return; }
+    if (!auth) { a.innerHTML = ""; foot.textContent = ""; return; }
     if (mode === "user") {
       a.innerHTML = `<span class="who" title="${esc(user.email)}">${esc(user.email)}</span><button id="btnLogout">로그아웃</button>`;
-      foot.textContent = `내 사용자 ID: ${user.id}`;
-    } else if (!a.querySelector("#loginForm")) {
-      a.innerHTML = `<form id="loginForm" class="auth"><input type="email" id="email" placeholder="이메일" required autocomplete="email"><button class="primary" type="submit">로그인 링크 받기</button></form>`;
+      foot.textContent = "";
+    } else if (!a.querySelector("#btnLogin")) {
+      a.innerHTML = `<button id="btnLogin" class="primary" type="button">구글로 로그인</button>`;
       foot.textContent = "";
     }
   }
@@ -388,50 +395,22 @@
       e.target.value = "";
     });
 
-    $("#authArea").addEventListener("submit", async (e) => {
-      if (e.target.id !== "loginForm") return;
-      e.preventDefault();
-      const email = $("#email").value.trim();
-      if (!email) return;
-      const btn = e.target.querySelector("button");
-      if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = "보내는 중…";
-      const redirect = location.origin + location.pathname;
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
-      if (error) {
-        const wait = Number((error.message.match(/after (\d+) seconds?/) || [])[1]);
-        if (wait) {
-          setStatus(`방금 보낸 메일이 있어요. 메일함(스팸함 포함)을 먼저 확인해 주세요.`, "warn");
-          cooldown(btn, wait);
-        } else if (/rate limit/i.test(error.message)) {
-          setStatus("메일 발송 한도 초과 — 약 1시간 뒤 다시 시도해 주세요 (무료 플랜은 시간당 2통)", "err");
-          btn.disabled = false;
-          btn.textContent = "로그인 링크 받기";
-        } else {
-          setStatus("로그인 메일 전송 실패: " + error.message, "err");
-          btn.disabled = false;
-          btn.textContent = "로그인 링크 받기";
-        }
+    $("#authArea").addEventListener("click", async (e) => {
+      if (e.target.id === "btnLogout") {
+        if (saveTimer) await flushSave();
+        await auth.signOut();
         return;
       }
-      setStatus("메일함에서 로그인 링크를 눌러주세요 ✉️", "ok");
-      cooldown(btn, 60);
-    });
-    function cooldown(btn, sec) {
-      btn.disabled = true;
-      const tick = () => {
-        if (!btn.isConnected) return;
-        if (sec <= 0) { btn.disabled = false; btn.textContent = "다시 보내기"; return; }
-        btn.textContent = `다시 보내기 (${sec--}초)`;
-        setTimeout(tick, 1000);
-      };
-      tick();
-    }
-    $("#authArea").addEventListener("click", async (e) => {
-      if (e.target.id !== "btnLogout") return;
-      if (saveTimer) await flushSave();
-      await sb.auth.signOut();
+      if (e.target.id !== "btnLogin") return;
+      try {
+        await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      } catch (err) {
+        console.error(err);
+        if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") return;
+        setStatus(err.code === "auth/popup-blocked"
+          ? "팝업이 막혔어요. 팝업을 허용하고 다시 눌러주세요."
+          : "로그인 실패 — 카카오톡 안에서 열었다면 크롬이나 사파리로 열어주세요.", "err");
+      }
     });
   }
 
@@ -447,29 +426,15 @@
       setStatus("몬스터 목록(data/monsters.json)을 불러오지 못했어요", "err");
     }
 
-    // 매직링크 실패(#error=...)로 돌아온 경우 안내 후 주소 정리
-    let authError = "";
-    if (location.hash.includes("error=")) {
-      const h = new URLSearchParams(location.hash.slice(1));
-      authError = h.get("error_code") === "otp_expired"
-        ? "로그인 링크가 만료됐어요. 다시 요청한 뒤 가장 최근 메일의 링크를 한 번만 눌러주세요."
-        : "로그인 실패: " + (h.get("error_description") || h.get("error"));
-      history.replaceState(null, "", location.pathname + location.search);
-    }
-
-    const configured = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY;
-    if (configured && window.supabase?.createClient) {
-      sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    const fb = CFG.FIREBASE;
+    if (fb?.apiKey && window.firebase?.auth && window.firebase?.firestore) {
+      firebase.initializeApp(fb);
+      auth = firebase.auth();
+      db = firebase.firestore();
       mode = "init";
-      const { data } = await sb.auth.getSession();
-      await applySession(data.session);
-      if (authError) setStatus(authError, "err");
-      sb.auth.onAuthStateChange((_ev, session) => {
-        // 콜백 안에서 바로 supabase를 호출하면 교착될 수 있어 한 틱 미룸
-        setTimeout(() => applySession(session), 0);
-      });
+      auth.onAuthStateChanged((u) => applySession(u ? { user: { id: u.uid, email: u.email } } : null));
     } else {
-      if (configured) console.warn("supabase-js 로드 실패 → 로컬 모드");
+      if (fb?.apiKey) console.warn("firebase 로드 실패 → 로컬 모드");
       mode = "local";
       state = loadLocal(null) || emptyState();
       render();

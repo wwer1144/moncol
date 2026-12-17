@@ -1,0 +1,8 @@
+{
+  "firestore": { "rules": "firestore.rules", "location": "asia-northeast3" },
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "firestore.rules", "README.md", "data/progress-export.json", "**/.*", "**/*.log"],
+    "headers": [{ "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  }
+}
